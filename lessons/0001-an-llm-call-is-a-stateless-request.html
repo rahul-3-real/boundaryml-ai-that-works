@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 · An LLM call is just a stateless request</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+
+<header class="course">
+  <span>AI Engineering · Stage 1: Foundations</span>
+  <a href="../reference/roadmap.html">Roadmap →</a>
+</header>
+
+<h1>An LLM call is just a stateless request</h1>
+<p class="subtitle">Lesson 1 · about 25 minutes · you'll build the core of every chat app</p>
+
+<div class="callout">
+  <strong>Why this is lesson one</strong>
+  Every AI That Works episode, from "Twelve Factor Agents" to "Context Engineering" to "Memory Pipelines", builds on one fact:
+  <em>the model remembers nothing between calls, so your code decides what it sees.</em> Once this clicks, about half the
+  vocabulary in the episodes ("context window", "context engineering", "memory", "stateless reducer") becomes readable.
+</div>
+
+<h2><span class="step">Step 1 · Know</span>What an LLM actually does</h2>
+<p>
+  You don't need the maths. Here's the whole picture: a large language model is a program that takes text in and
+  predicts what text should come next, one small piece at a time. A chatbot is that prediction repeated until the
+  answer is finished. 3Blue1Brown's short video shows this visually.<a class="cite" href="https://www.youtube.com/watch?v=LPZh9BOjkQs">[1]</a>
+</p>
+<p>Those "small pieces" are called <strong>tokens</strong>:</p>
+<blockquote>
+  Tokens are the smallest individual units of a language model, and can correspond to words, subwords, characters, or even bytes…
+  <cite>Anthropic, <a href="https://platform.claude.com/docs/en/about-claude/glossary">Glossary</a></cite>
+</blockquote>
+<p>As a rough feel, a token is a chunk of a word. Models are priced and limited by tokens, not by characters or messages.</p>
+
+<h2><span class="step">Step 2 · Know</span>A call is a <code>fetch</code> with a JSON body</h2>
+<p>
+  Using an LLM from your app isn't magic. It's an HTTPS POST to an API, like any REST endpoint you've called before.
+  The important field is <code>messages</code>, an array of turns, each with a <code>role</code> and <code>content</code>:
+</p>
+<pre><code>{
+  "model": "claude-sonnet-5-5",
+  "max_tokens": 1024,
+  "messages": [
+    {"role": "user",      "content": "Hello, Claude"},
+    {"role": "assistant", "content": "Hello!"},
+    {"role": "user",      "content": "Can you describe LLMs to me?"}
+  ]
+}</code></pre>
+<p class="muted">This example comes from Anthropic's docs.<a class="cite" href="https://platform.claude.com/docs/en/build-with-claude/working-with-messages">[2]</a>
+<code>"user"</code> is you, and <code>"assistant"</code> is what the model said before. The model replies to the last <code>user</code> message.</p>
+
+<h2><span class="step">Step 3 · Know</span>The API is stateless, so you hold the memory</h2>
+<blockquote>
+  By default, the Messages API is stateless, so you send the full conversation history with each request.
+  <cite>Anthropic, <a href="https://platform.claude.com/docs/en/build-with-claude/working-with-messages">Using the Messages API</a></cite>
+</blockquote>
+<p>
+  So the "memory" you feel in ChatGPT or Claude is the app <em>re-sending the whole chat every time</em>. The model
+  itself starts from zero on each request. You already know this pattern from web dev:
+</p>
+<div class="analogy">
+  <div class="h">You already know</div><div class="h">In LLM apps</div>
+  <div>A REST API with no session: each request must carry everything it needs</div><div>Each LLM call must carry the whole conversation</div>
+  <div>React state: <em>your</em> app owns the array and creates a new one on each update</div><div>Your app owns the <code>messages</code> history and appends each turn</div>
+  <div>A request body has a size limit</div><div>The <strong>context window</strong> limits how much the model can see</div>
+</div>
+<blockquote>
+  The "context window" refers to all the text a language model can reference when generating a response…
+  Everything in the request counts toward the context window…
+  <cite>Anthropic, <a href="https://platform.claude.com/docs/en/build-with-claude/context-windows">Context windows</a></cite>
+</blockquote>
+<p>
+  This has a practical consequence: long chats get <strong>slower and more expensive</strong>, because every
+  request re-sends more tokens. Deciding what to put in that window, and what to leave out, is what the
+  episodes call <em>context engineering</em>.
+</p>
+<p class="muted" style="font-size:.85em">Footnote: Anthropic also has a beta "message threads" feature where the API keeps the
+conversation for you.<a class="cite" href="https://platform.claude.com/docs/en/build-with-claude/working-with-messages">[2]</a>
+By default, and in the episodes, you send the history yourself.</p>
+
+<h2><span class="step">Step 4 · Build</span>Fix a chatbot that forgets</h2>
+<p>
+  Below is a real-shaped <code>chatTurn</code> function with a fake model plugged in (no API key needed yet).
+  The fake model behaves like the real one: it <em>only</em> knows what's in the <code>messages</code> you pass it.
+</p>
+<p><strong>Your task:</strong> press <em>Run</em> first and watch the bot forget your name. Then fix <code>chatTurn</code> so all four checks pass.</p>
+<ol>
+  <li>Send the <em>whole history</em> plus the new user message.</li>
+  <li>Return the new history <em>including the model's reply</em> as an <code>"assistant"</code> message.</li>
+  <li>Don't change the <code>history</code> array you were given. Return a new one, as you would with React state.</li>
+</ol>
+<div id="ex1"></div>
+<details><summary class="muted" style="cursor:pointer;font-family:var(--sans);font-size:14px">Stuck? A hint (try for 5 minutes first)</summary>
+<p>Use the spread operator: <code>const messages = [...history, { role: "user", content: userText }]</code>. Then return <code>[...messages, { role: "assistant", content: reply }]</code>.</p>
+</details>
+
+<h2><span class="step">Step 5 · Recall</span>Check yourself without scrolling up</h2>
+<p class="muted">Answer these from memory. Struggling to recall is what makes it stick.</p>
+<div id="quiz"></div>
+
+<h2><span class="step">Step 6 · Explain</span>Say it in your own words</h2>
+<p>In two or three sentences: <em>why</em> does a chatbot "remember" your name, and why do long chats cost more?
+Then paste your answer into Claude Code and ask "is this right?"</p>
+<textarea class="reflect" placeholder="The model itself…"></textarea>
+
+<div class="callout source">
+  <strong>Primary source · watch this next</strong>
+  <a href="https://www.youtube.com/watch?v=LPZh9BOjkQs">"Large Language Models explained briefly" by 3Blue1Brown</a>.
+  It's the clearest no-maths picture of what happens inside the model. Afterwards, skim the first section of
+  Anthropic's <a href="https://platform.claude.com/docs/en/build-with-claude/working-with-messages">Using the Messages API</a> to see today's lesson in the official docs.
+</div>
+
+<div class="callout">
+  <strong>Where you'll see this again</strong>
+  In <em>S01E04 Twelve Factor Agents</em>, factors like "Own your context window" and "Make your agent a stateless reducer"
+  are this lesson, scaled up.<a class="cite" href="https://github.com/humanlayer/12-factor-agents">[3]</a>
+  Don't watch it yet. It's in Stage 4 of your <a href="../reference/roadmap.html">roadmap</a>.
+</div>
+
+<div class="callout win">
+  <strong>Your win today</strong>
+  You wrote the core loop of every chat app, and you know why "memory" lives in your code, not in the model.
+  The <a href="../reference/llm-call-basics.html">LLM call cheat sheet</a> sums it up on one page.
+</div>
+
+<p class="muted"><strong>Got questions?</strong> Ask me (your teacher, in Claude Code) anything that's unclear, however small.
+"What's a token, really?" and "why is it called stateless?" are great questions. When you're ready, say <em>"next lesson"</em>.
+Lesson 2 is a <strong>real</strong> API call from Node, then the same call in Python.</p>
+
+<footer class="nav">
+  <a href="../reference/roadmap.html">← Your roadmap</a>
+  <a href="../reference/llm-call-basics.html">Cheat sheet: LLM call basics →</a>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/js-exercise.js"></script>
+<script>
+// ---- A fake LLM that behaves like a real one: it only "knows" the messages it is given. ----
+async function fakeModel(messages) {
+  if (!Array.isArray(messages)) throw new Error('callModel expects an array of messages');
+  for (const m of messages) {
+    if (!m || !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string')
+      throw new Error('every message needs role "user" or "assistant" and string content. Got: ' + JSON.stringify(m));
+  }
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== 'user') throw new Error('the last message must have role "user"');
+  let name = null;
+  for (const m of messages) {
+    const hit = m.role === 'user' && m.content.match(/my name is (\w+)/i);
+    if (hit) name = hit[1];
+  }
+  if (/what('?s| is) my name/i.test(last.content))
+    return name ? `Your name is ${name}.` : "I don't know your name. You haven't told me in this conversation.";
+  const intro = last.content.match(/my name is (\w+)/i);
+  if (intro) return `Nice to meet you, ${intro[1]}!`;
+  return 'Happy to help!';
+}
+const approxTokens = msgs => Math.ceil(JSON.stringify(msgs).length / 4);
+
+JsExercise.mount(document.getElementById('ex1'), {
+  exports: ['chatTurn'],
+  starter: `// A conversation is an array of messages:
+//   { role: "user" | "assistant", content: "some text" }
+//
+// chatTurn runs ONE turn of a chat:
+//   history   – the conversation so far (array)
+//   userText  – what the user just typed (string)
+//   callModel – async function: give it messages, get back the reply text
+// It must return the NEW history, including the model's reply.
+
+async function chatTurn(history, userText, callModel) {
+  // BUG 1: only the new message is sent, so the model never sees earlier turns
+  const messages = [{ role: "user", content: userText }];
+
+  const reply = await callModel(messages);
+
+  // BUG 2: the model's reply is never saved into the history
+  return [...history, { role: "user", content: userText }];
+}
+`,
+  async demo({ chatTurn }, log) {
+    if (typeof chatTurn !== 'function') { log('Define a function called chatTurn.', 'fail'); return; }
+    log('— Demo conversation —', 'chat');
+    let history = [];
+    const spy = async msgs => {
+      log(`   (sent ${msgs.length} message${msgs.length === 1 ? '' : 's'}, ~${approxTokens(msgs)} tokens)`, 'chat');
+      const reply = await fakeModel(msgs);
+      log('Model: ' + reply);
+      return reply;
+    };
+    for (const text of ['Hi! My name is Priya.', "What's my name?", 'Thanks!']) {
+      log('You:   ' + text);
+      history = await chatTurn(history, text, spy);
+      const last = Array.isArray(history) ? history[history.length - 1] : null;
+      if (!last || last.role !== 'assistant') log("   ⚠ that reply wasn't saved into the history", 'fail');
+    }
+  },
+  tests: [
+    { name: 'The model remembers your name on the next turn', async run({ chatTurn }) {
+        let h = await chatTurn([], 'My name is Priya.', fakeModel);
+        let replyText = '';
+        await chatTurn(h, "What's my name?", async m => (replyText = await fakeModel(m)));
+        return /Priya/.test(replyText) || `On turn 2 the model replied: "${replyText}". Did you send the earlier messages?`;
+    }},
+    { name: "The model's reply is saved as an \"assistant\" message", async run({ chatTurn }) {
+        const h = await chatTurn([], 'Hello', fakeModel);
+        const roles = Array.isArray(h) ? h.map(m => m.role).join(', ') : String(h);
+        return (Array.isArray(h) && h.length === 2 && h[1].role === 'assistant' && h[1].content === 'Happy to help!')
+          || `After one turn, expected roles [user, assistant], got [${roles}]`;
+    }},
+    { name: 'Turns alternate user → assistant → user → assistant', async run({ chatTurn }) {
+        let h = await chatTurn([], 'My name is Sam.', fakeModel);
+        h = await chatTurn(h, "What's my name?", fakeModel);
+        const roles = Array.isArray(h) ? h.map(m => m.role).join(', ') : String(h);
+        return roles === 'user, assistant, user, assistant' || `Got [${roles}]`;
+    }},
+    { name: "The original history array isn't modified", async run({ chatTurn }) {
+        const original = [{ role: 'user', content: 'My name is Ana.' }, { role: 'assistant', content: 'Nice to meet you, Ana!' }];
+        const copy = JSON.stringify(original);
+        const result = await chatTurn(original, 'Hi again', fakeModel);
+        if (result === original) return 'You returned the same array object. Return a new array instead.';
+        return JSON.stringify(original) === copy || 'The history passed in was changed. Use [...history, ...] instead of push().';
+    }},
+  ],
+  success: '🎉 All checks pass. This is the real shape of every chat app. Look at the demo above: the token count grows each turn. That growth is why the context window and cost matter.',
+});
+
+Quiz.mount(document.getElementById('quiz'), [
+  { q: 'You send "My name is Priya" in one request. In a separate request you send only "What is my name?". What happens?',
+    options: ['It cannot know your name.', 'It remembers from last request.', "It asks the server's database.", 'It reads your browser cookies.'],
+    answer: 0, explain: 'The API is stateless. The second request contains no name, so the model has nothing to go on.' },
+  { q: 'What does "context window" mean?',
+    options: ["The model's saved memory of past chats", 'The browser tab where the chat runs', 'All the text sent in one request', 'The time limit before the model answers'],
+    answer: 2, explain: 'It is all the text the model can reference while answering: system prompt, every message and tool definitions. There is no saved memory.' },
+  { q: 'Which is closest to what a token is?',
+    options: ['A password for the API', 'One full sentence of text', 'A single saved chat message', 'A small chunk of text'],
+    answer: 3, explain: 'Tokens can be words, parts of words, characters or bytes. Models are priced and limited in tokens.' },
+  { q: 'In the messages array, which role holds the model\'s earlier replies?',
+    options: ['user', 'assistant', 'system', 'model'],
+    answer: 1, explain: '"user" is the human and "assistant" is the model. To continue a chat you add the reply back as an assistant message.' },
+  { q: 'Your chat app gets slower and costlier as conversations get longer. Most likely reason?',
+    options: ['Full history is resent every request', 'The model gets tired over time', 'Browser caches fill up with messages', 'Servers throttle users who chat long'],
+    answer: 0, explain: 'Every turn re-sends everything before it, so each request carries more tokens. Deciding what to keep is context engineering.' },
+]);
+</script>
+</body>
+</html>

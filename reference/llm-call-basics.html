@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet · LLM call basics</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<header class="course"><span>Reference · Stage 1</span><a href="roadmap.html">Roadmap →</a></header>
+<h1>LLM call basics</h1>
+<p class="subtitle">One page. Print it.</p>
+
+<h2>The five facts</h2>
+<table>
+  <tr><th style="width:28%">Fact</th><th>Meaning</th></tr>
+  <tr><td>An LLM predicts text</td><td>Text in, the most likely next text out, one token at a time.</td></tr>
+  <tr><td>A call is an HTTP POST</td><td>A JSON body with <code>model</code>, <code>max_tokens</code> and <code>messages</code>. It works like any REST call.</td></tr>
+  <tr><td>Stateless</td><td>The model remembers nothing between calls. <strong>Your code</strong> re-sends the history every time.<a class="cite" href="https://platform.claude.com/docs/en/build-with-claude/working-with-messages">[docs]</a></td></tr>
+  <tr><td>Tokens</td><td>Chunks of text (words, parts of words, characters). Price and limits are counted in tokens.<a class="cite" href="https://platform.claude.com/docs/en/about-claude/glossary">[docs]</a></td></tr>
+  <tr><td>Context window</td><td>All the text the model can see in one request: system prompt, every message and tools.<a class="cite" href="https://platform.claude.com/docs/en/build-with-claude/context-windows">[docs]</a></td></tr>
+</table>
+
+<h2>The messages array</h2>
+<pre><code>[
+  { "role": "user",      "content": "My name is Priya." },
+  { "role": "assistant", "content": "Nice to meet you, Priya!" },
+  { "role": "user",      "content": "What's my name?" }   // ← model answers this one
+]</code></pre>
+<p><code>user</code> = the human · <code>assistant</code> = the model's earlier replies · the last message is always <code>user</code>.</p>
+
+<h2>One chat turn (the pattern from Lesson 1)</h2>
+<pre><code>async function chatTurn(history, userText, callModel) {
+  const messages = [...history, { role: "user", content: userText }];
+  const reply = await callModel(messages);
+  return [...messages, { role: "assistant", content: reply }];  // new array, no mutation
+}</code></pre>
+
+<h2>A real call: preview of Lesson 2</h2>
+<table>
+  <tr><th>JavaScript (Node)</th><th>Python</th></tr>
+  <tr>
+<td><pre><code>import Anthropic from "@anthropic-ai/sdk";
+const client = new Anthropic();
+// reads ANTHROPIC_API_KEY
+
+const msg = await client.messages.create({
+  model: "claude-sonnet-5-5",
+  max_tokens: 1024,
+  messages: [
+    { role: "user", content: "Hello" },
+  ],
+});
+console.log(msg.content[0].text);</code></pre></td>
+<td><pre><code>import anthropic
+client = anthropic.Anthropic()
+# reads ANTHROPIC_API_KEY
+
+msg = client.messages.create(
+    model="claude-sonnet-5-5",
+    max_tokens=1024,
+    messages=[
+        {"role": "user", "content": "Hello"},
+    ],
+)
+print(msg.content[0].text)</code></pre></td>
+  </tr>
+</table>
+
+<h2>Remember</h2>
+<p>Long chat → more tokens per request → slower and more expensive. <em>Context engineering</em> means choosing what goes into the window.</p>
+
+<footer class="nav"><a href="../lessons/0001-an-llm-call-is-a-stateless-request.html">← Lesson 1</a><a href="roadmap.html">Roadmap →</a></footer>
+</body>
+</html>

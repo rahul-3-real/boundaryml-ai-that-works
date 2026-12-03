@@ -1,0 +1,74 @@
+/* Shared course stylesheet: every lesson and reference doc links this. */
+:root {
+  --ink: #e6e1d6; --muted: #9a958a; --paper: #16171a; --rule: #2e3036; --card: #1e2024;
+  --accent: #f08a5d; --accent-soft: #2a201c; --ok: #7ccf8a; --ok-soft: #17291b;
+  --bad: #f07a7a; --bad-soft: #2e1a1a; --code-bg: #0f1013;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); color-scheme: dark; }
+body { color: var(--ink); font-family: var(--serif); font-size: 19px; line-height: 1.6;
+  max-width: 46rem; margin: 0 auto; padding: 3rem 1.5rem 6rem; }
+header.course { font-family: var(--sans); font-size: 13px; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--rule); padding-bottom: .6rem; }
+header.course a { color: var(--muted); }
+h1 { font-weight: 400; font-size: 2.4rem; line-height: 1.15; margin: 2rem 0 .4rem; }
+.subtitle { font-style: italic; color: var(--muted); font-size: 1.2rem; margin: 0 0 2rem; }
+h2 { font-weight: 400; font-size: 1.55rem; margin: 2.8rem 0 .6rem; }
+h2 .step { font-family: var(--sans); font-size: .8rem; color: var(--accent); letter-spacing: .08em; display: block; text-transform: uppercase; }
+h3 { font-weight: 600; font-size: 1.1rem; margin: 1.8rem 0 .4rem; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+code { font-family: var(--mono); font-size: .82em; background: var(--code-bg); padding: .08em .3em; border-radius: 3px; }
+pre { font-family: var(--mono); font-size: 14px; line-height: 1.5; background: var(--code-bg); padding: 1rem 1.2rem;
+  border-radius: 6px; overflow-x: auto; border: 1px solid var(--rule); }
+pre code { background: none; padding: 0; font-size: inherit; }
+blockquote { margin: 1.4rem 0; padding: .2rem 0 .2rem 1.2rem; border-left: 3px solid var(--accent); color: #c9c4b8; font-style: italic; }
+blockquote cite { display: block; font-style: normal; font-family: var(--sans); font-size: 13px; color: var(--muted); margin-top: .3rem; }
+.cite { font-family: var(--sans); font-size: .7em; vertical-align: super; text-decoration: none; }
+.callout { background: var(--accent-soft); border-radius: 6px; padding: 1rem 1.2rem; margin: 1.6rem 0; font-size: .95em; }
+.callout.source { background: #1a2129; }
+.callout strong:first-child { font-family: var(--sans); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; display: block; margin-bottom: .2rem; }
+.win { border: 2px solid var(--ok); background: var(--ok-soft); }
+.analogy { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; font-size: .9em; margin: 1.4rem 0; }
+.analogy > div { padding: .7rem 1rem; border-bottom: 1px solid var(--rule); }
+.analogy > div:nth-child(odd) { background: var(--card); }
+.analogy .h { font-family: var(--sans); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); background: #25272c !important; }
+table { border-collapse: collapse; width: 100%; font-size: .9em; margin: 1rem 0; }
+th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--sans); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+footer.nav { margin-top: 4rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: 14px; display: flex; justify-content: space-between; gap: 1rem; }
+.muted { color: var(--muted); }
+button { font-family: var(--sans); font-size: 14px; cursor: pointer; border-radius: 5px; border: 1px solid var(--ink);
+  background: var(--ink); color: var(--paper); padding: .45rem 1rem; }
+button.secondary { background: transparent; color: var(--ink); }
+/* Quiz component */
+.quiz-q { margin: 1.6rem 0; padding: 1rem 1.2rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); }
+.quiz-q p.q { margin: 0 0 .7rem; font-weight: 600; }
+.quiz-q .opts { display: grid; gap: .4rem; }
+.quiz-q .opts button { text-align: left; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); font-family: var(--serif); font-size: 17px; padding: .5rem .8rem; }
+.quiz-q .opts button:hover:not(:disabled) { border-color: var(--ink); }
+.quiz-q .opts button.correct { background: var(--ok-soft); border-color: var(--ok); }
+.quiz-q .opts button.wrong { background: var(--bad-soft); border-color: var(--bad); }
+.quiz-q .explain { margin-top: .7rem; font-size: .92em; display: none; }
+.quiz-q.answered .explain { display: block; }
+.quiz-score { font-family: var(--sans); font-size: 14px; color: var(--muted); }
+/* Code exercise component */
+.exercise { border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; margin: 1.4rem 0; background: var(--card); }
+.exercise textarea { width: 100%; min-height: 22rem; border: 0; border-bottom: 1px solid var(--rule); padding: 1rem 1.2rem;
+  font-family: var(--mono); font-size: 14px; line-height: 1.5; background: var(--code-bg); color: var(--ink); caret-color: var(--accent); resize: vertical; tab-size: 2; }
+.exercise .bar { display: flex; gap: .5rem; padding: .6rem .8rem; align-items: center; }
+.exercise .out { font-family: var(--mono); font-size: 13.5px; padding: .2rem 1.2rem 1rem; white-space: pre-wrap; }
+.exercise .out .pass { color: var(--ok); } .exercise .out .fail { color: var(--bad); }
+.exercise .out .chat { color: var(--muted); }
+.exercise .out .done { display: block; margin-top: .6rem; padding: .6rem .8rem; background: var(--ok-soft); color: var(--ok); border-radius: 5px; font-family: var(--sans); }
+textarea.reflect { width: 100%; min-height: 7rem; font-family: var(--serif); font-size: 17px; padding: .8rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--code-bg); color: var(--ink); }
+@media print {
+  /* Printers drop dark backgrounds, so print with dark ink on paper. */
+  :root { --ink: #111; --muted: #555; --paper: #fff; --rule: #ccc; --card: #fff; --code-bg: #f4f4f4; --accent: #8a2f17; --accent-soft: #f4f4f4; --ok: #225a2c; --ok-soft: #fff; }
+  body { font-size: 11pt; max-width: none; padding: 0; }
+  .exercise .bar, button, textarea.reflect, footer.nav { display: none; }
+  a { color: var(--ink); }
+  pre, .callout, table, .analogy { break-inside: avoid; }
+}
