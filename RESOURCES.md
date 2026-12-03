@@ -22,6 +22,14 @@
 - [Docs: BAML](https://docs.boundaryml.com/)
   The prompting DSL used in most episode folders. Note: the site documents BAML v0 ("legacy DSL"); a separate BAML v1 is in public beta. Check which version an episode uses. Use for: structured output, Stage 2+.
 
+### OpenRouter (the learner's API provider)
+- [Docs: OpenRouter Quickstart](https://openrouter.ai/docs/quickstart)
+  Official getting-started page. Note: it leads with `responses.send`; the lessons use `chat.send` (chat completions). Use for: setup and model IDs.
+- [Repo: OpenRouter TypeScript SDK](https://github.com/OpenRouterTeam/typescript-sdk) · [Repo: OpenRouter Python SDK](https://github.com/OpenRouterTeam/python-sdk)
+  Official SDK READMEs and USAGE.md. The docs site's SDK pages block automated fetches, and these READMEs show only streaming chat. For non-streaming field names, check the installed SDK's type definitions. Use for: SDK usage.
+- [Docs: OpenRouter FAQ](https://openrouter.ai/docs/faq.md)
+  Free models (`:free`, `openrouter/free`, 50 requests/day). Use for: pricing and limits questions.
+
 ### Python (alongside)
 - [Docs: The Python Tutorial (python.org)](https://docs.python.org/3/tutorial/)
   Official tutorial, aimed at programmers who are new to Python. Use for: Python syntax when you meet it in episode code.
@@ -37,4 +45,4 @@
   Use for: asking questions live once you're in Stage 3+.
 
 ## Gaps
-- A beginner-friendly, verified Python-for-JS-developers bridge (side-by-side syntax). For now we'll write our own reference sheet.
+- A trusted external Python-for-JS-developers bridge. For now reference/js-to-python.html (our own) covers it, grown lesson by lesson.

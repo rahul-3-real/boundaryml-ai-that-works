@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3 · Data, not prose: system prompts and structured output</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+
+<header class="course">
+  <span>AI Engineering · Stage 1: Foundations</span>
+  <a href="../reference/roadmap.html">Roadmap →</a>
+</header>
+
+<h1>Data, not prose: system prompts and structured output</h1>
+<p class="subtitle">Lesson 3 · about 35 minutes · read code, predict it, then build with your LLM</p>
+
+<div class="callout">
+  <strong>Why this matters for your mission</strong>
+  A chatbot can return prose, but an <em>app feature</em> needs data: a category to store, a flag to check
+  with <code>if</code>, fields to put in a database. Getting reliable data out of an LLM is what the whole of
+  Stage 2 is about: <em>Large Scale Classification</em>, <em>Entity Extraction</em>, and BAML itself, which is
+  built for structured outputs.<a class="cite" href="https://docs.boundaryml.com/">[baml]</a>
+</div>
+
+<h2><span class="step">Step 0 · Warm-up</span>Read the code, predict what happens</h2>
+<p class="muted">These are harder than before. They test code reading, not definitions.</p>
+<div id="warmup"></div>
+
+<h2><span class="step">Step 1 · Know</span>The system prompt: the app's standing instructions</h2>
+<p>So far, every message was <code>user</code> or <code>assistant</code>. A third role, <code>system</code>, holds
+<strong>your app's instructions</strong>: who the model should be, its rules, the output format. It goes first in the array:</p>
+<pre><code>messages: [
+  { role: "system", content: "You triage customer support emails for a SaaS company. Be strict about urgency." },
+  { role: "user",   content: "Hi, I was charged twice this month!! — Asha" },
+]</code></pre>
+<p>The <code>system</code> role is part of OpenRouter's chat format, alongside <code>user</code> and <code>assistant</code>.<a class="cite" href="https://openrouter.ai/docs/api/reference/overview.md">[api ref]</a>
+Think of it as config, not conversation: the <em>user</em> types the user messages, and <em>you</em> write the system prompt.</p>
+<p><strong>Connect it to Lesson 1:</strong> the API is stateless, so the system prompt is <em>sent again with every request</em>
+and counts toward your tokens every time. A long system prompt costs more and fills more of the context window.</p>
+
+<h2><span class="step">Step 2 · Know</span>Three levels of "give me JSON"</h2>
+<table>
+  <tr><th style="width:28%">Level</th><th>How</th><th>What goes wrong</th></tr>
+  <tr><td><strong>1. Ask nicely</strong></td><td>"Reply only with JSON like {…}" in the prompt</td>
+      <td>Usually works. Sometimes you get <code>```json</code> fences, a "Sure! Here's…" preamble, a missing field or a made-up value.</td></tr>
+  <tr><td><strong>2. Enforce a schema</strong></td><td><code>responseFormat</code> with a <strong>JSON Schema</strong> and <code>strict: true</code></td>
+      <td>Much more reliable, but not every model or endpoint supports it, and enforcement varies by provider.</td></tr>
+  <tr><td><strong>3. Validate in code</strong></td><td><code>JSON.parse</code> in a <code>try/catch</code>, and check the fields</td>
+      <td>Always do this as well. It's your safety net when levels 1 and 2 slip.</td></tr>
+</table>
+<blockquote>
+  On both APIs, the model will respond with a JSON object that strictly follows your schema
+  <cite>OpenRouter, <a href="https://openrouter.ai/docs/features/structured-outputs.md">Structured Outputs</a>. The same page warns that
+  "exact compliance is not guaranteed on every endpoint", which is why level 3 still matters.</cite>
+</blockquote>
+<p><strong>JSON Schema</strong> is the standard way to describe the shape of JSON. In its own words: "a vocabulary that you can use to annotate and validate JSON documents."<a class="cite" href="https://json-schema.org/learn/getting-started-step-by-step">[json-schema]</a>
+You only need five keywords:</p>
+<pre><code>{
+  type: "object",
+  properties: {
+    urgency: { type: "string", enum: ["low", "medium", "high"],    // enum = only these exact values
+               description: "How fast a human must reply" },        // descriptions guide the model
+    customer_name: { type: "string" },
+  },
+  required: ["urgency", "customer_name"],   // these keys must be present
+  additionalProperties: false,               // no extra keys allowed
+}</code></pre>
+<p class="muted" style="font-size:.88em">OpenRouter's best practices are to set <code>strict: true</code> and add a <code>description</code> to each property.<a class="cite" href="https://openrouter.ai/docs/features/structured-outputs.md">[docs]</a>
+Model support: when I checked (Dec 2026), 405 of the 468 models on OpenRouter listed structured outputs, including your DeepSeek model and the Claude models.</p>
+
+<h2><span class="step">Step 3 · Predict</span>Will <code>JSON.parse</code> survive this?</h2>
+<p>Your schema requires <code>category</code> (string), <code>urgency</code> (one of <code>"low"</code>/<code>"medium"</code>/<code>"high"</code>) and <code>customer_name</code> (string).
+For each raw model reply, what does <code>const data = JSON.parse(raw)</code> give you?</p>
+<div id="parse"></div>
+
+<h2><span class="step">Step 4 · Read</span>Review code an LLM wrote</h2>
+<p>An LLM wrote this triage function. It runs without errors, but there is a bug. Read it slowly, then answer the questions below it.</p>
+<pre><code><span class="muted">1 </span> import { OpenRouter } from "@openrouter/sdk";
+<span class="muted">2 </span> const openRouter = new OpenRouter();
+<span class="muted">3 </span>
+<span class="muted">4 </span> const schema = {
+<span class="muted">5 </span>   type: "object",
+<span class="muted">6 </span>   properties: {
+<span class="muted">7 </span>     category: { type: "string", enum: ["billing", "bug", "feature_request", "other"],
+<span class="muted">8 </span>                 description: "What the email is mainly about" },
+<span class="muted">9 </span>     urgency: { type: "string", enum: ["low", "medium", "high"] },
+<span class="muted">10</span>     customer_name: { type: "string", description: "Sender's name, or empty string if unknown" },
+<span class="muted">11</span>   },
+<span class="muted">12</span>   required: ["category", "urgency", "customer_name"],
+<span class="muted">13</span>   additionalProperties: false,
+<span class="muted">14</span> };
+<span class="muted">15</span>
+<span class="muted">16</span> async function triage(emailText) {
+<span class="muted">17</span>   const result = await openRouter.chat.send({
+<span class="muted">18</span>     chatRequest: {
+<span class="muted">19</span>       model: "deepseek/deepseek-v4.1-flash-1017",
+<span class="muted">20</span>       messages: [
+<span class="muted">21</span>         { role: "system", content: "You triage customer support emails for a SaaS company." },
+<span class="muted">22</span>         { role: "user", content: emailText },
+<span class="muted">23</span>       ],
+<span class="muted">24</span>       responseFormat: {
+<span class="muted">25</span>         type: "json_schema",
+<span class="muted">26</span>         jsonSchema: { name: "triage", strict: true, schema },
+<span class="muted">27</span>       },
+<span class="muted">28</span>     },
+<span class="muted">29</span>   });
+<span class="muted">30</span>   const raw = result.choices[0].message.content;
+<span class="muted">31</span>   return JSON.parse(raw);
+<span class="muted">32</span> }
+<span class="muted">33</span>
+<span class="muted">34</span> const ticket = await triage("Hi, I was charged twice this month!! Please fix ASAP. — Asha");
+<span class="muted">35</span> if (ticket.urgency === "High") notifyOnCall(ticket);</code></pre>
+<div id="review"></div>
+
+<h2><span class="step">Step 5 · Build</span>Have your LLM write it, then prove you understand it</h2>
+<p>Paste this prompt into the LLM you code with:</p>
+<pre><code>Write triage.js for Bun using the official @openrouter/sdk
+(openRouter.chat.send({ chatRequest: {...} }), model "deepseek/deepseek-v4.1-flash-1017").
+It should classify a customer support email into JSON with: category
+(billing | bug | feature_request | other), urgency (low | medium | high),
+customer_name (string, "" if unknown) and summary (one sentence).
+Use a system prompt, and responseFormat { type: "json_schema",
+jsonSchema: { name, strict: true, schema } } with descriptions on every field.
+Wrap JSON.parse in try/catch. Run it on 3 sample emails and print each result.</code></pre>
+<p>Try it on these, or write your own:</p>
+<ol>
+  <li><em>"The export button does nothing when I click it. Not urgent, just annoying. Thanks, Meera"</em></li>
+  <li><em>"Would love a dark mode!!"</em></li>
+  <li><em>"Our whole team is locked out since this morning and we have a client demo in 1 hour. URGENT."</em></li>
+</ol>
+<p><strong>Then answer these about <em>your</em> generated code</strong> (send them to me in Claude Code):</p>
+<ol>
+  <li>Which line sets the system prompt? Quote it.</li>
+  <li>To add a <code>sentiment</code> field, which <strong>two</strong> places in the schema must change?</li>
+  <li>If <code>JSON.parse</code> fails, what does <em>your</em> program do? Crash, skip, return something? Is that what you want?</li>
+  <li>Email 2 has no name. What did <code>customer_name</code> come back as, and which part of your schema caused that?</li>
+  <li>Change one enum value in your <em>code</em> (not the schema) to the wrong case, like Step 4's bug. Does anything warn you? What does that tell you about plain JS objects?</li>
+</ol>
+
+<div class="callout source">
+  <strong>Primary source</strong>
+  OpenRouter's <a href="https://openrouter.ai/docs/features/structured-outputs.md">Structured Outputs</a> page is short and practical.
+  For schemas, read json-schema.org's <a href="https://json-schema.org/learn/getting-started-step-by-step">Creating your first schema</a>,
+  and stop when it gets to nested data. You don't need the rest yet.
+</div>
+
+<div class="callout win">
+  <strong>Your win today</strong>
+  You can turn messy human text into typed data your app can store and branch on. That's the core move behind
+  classification, extraction and most "AI features".
+  The <a href="../reference/structured-output.html">structured output cheat sheet</a> sums it up on one page.
+</div>
+
+<p class="muted"><strong>Got questions?</strong> Ask me anything, like "why is content a string and not an object?" or "what's the difference between json_object and json_schema?".
+Then say <em>"next lesson"</em>.</p>
+
+<footer class="nav">
+  <a href="0002-your-first-real-llm-call.html">← Lesson 2</a>
+  <a href="../reference/structured-output.html">Cheat sheet: structured output →</a>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script>
+Quiz.mount(document.getElementById('warmup'), [
+  { q: `<pre><code>let history = [];
+history.push({ role: "user", content: "Hi, I'm Asha" });
+const reply = await callModel([{ role: "user", content: "What's my name?" }]);</code></pre>What does the model receive?`,
+    options: ['Both messages, in order', 'Only the first message', 'Only the second question', 'Nothing, the call errors'],
+    answer: 2, explain: 'callModel only gets the array you pass it. history was built but never sent. Stateless: if it\'s not in the request, the model never sees it.' },
+  { q: `<pre><code>print(response.choices[0].message["content"])</code></pre>(Python, OpenRouter SDK.) What happens?`,
+    options: ['It raises a TypeError', 'It prints the reply', 'It prints None instead', 'It prints the dict'],
+    answer: 0, explain: 'message is an SDK <em>object</em>, not a dict, so you use .content. Square brackets are for dicts: TypeError: \'ChatAssistantMessage\' object is not subscriptable. (I checked this against the installed SDK.)' },
+  { q: 'Your key is only in <code>.env</code> (not in <code>~/.zshrc</code>). You run <code>node chat.js</code> instead of <code>bun chat.js</code>. What happens?',
+    options: ['Node reads .env anyway', 'Node prompts for key', '401: no credentials found', "It reuses Bun's key"],
+    answer: 2, explain: 'Node does not load .env by itself (you\'d need node --env-file=.env chat.js). Bun does it automatically, which is why your code worked.' },
+]);
+Quiz.mount(document.getElementById('parse'), [
+  { q: 'Raw reply:<pre><code>```json\n{"category": "billing", "urgency": "high", "customer_name": "Asha"}\n```</code></pre>',
+    options: ['Parses with correct data', 'Throws a SyntaxError immediately', 'Parses but missing field', 'Parses but wrong type'],
+    answer: 1, explain: 'The ``` fences aren\'t JSON, so JSON.parse throws a SyntaxError. This is the classic "ask nicely" failure.' },
+  { q: 'Raw reply:<pre><code>{"category": "billing", "urgency": 3, "customer_name": "Asha"}</code></pre>',
+    options: ['Parses with correct data', 'Throws a SyntaxError immediately', 'Parses but missing field', 'Parses but wrong type'],
+    answer: 3, explain: 'Valid JSON, so it parses, but urgency is a number, not "low"/"medium"/"high". JSON.parse checks syntax, not your schema. That\'s level 3\'s job.' },
+  { q: 'Raw reply:<pre><code>{"category": "billing", "urgency": "high", "customer_name": "Asha"}</code></pre>',
+    options: ['Parses with correct data', 'Throws a SyntaxError immediately', 'Parses but missing field', 'Parses but wrong type'],
+    answer: 0, explain: 'Clean JSON that matches the schema. This is what strict structured output usually gives you.' },
+  { q: 'Raw reply:<pre><code>{"category": "billing", "urgency": "high"}</code></pre>',
+    options: ['Parses with correct data', 'Throws a SyntaxError immediately', 'Parses but missing field', 'Parses but wrong type'],
+    answer: 2, explain: 'It parses, but data.customer_name is undefined. Your code may crash later, far from the cause. Validate right after parsing.' },
+]);
+Quiz.mount(document.getElementById('review'), [
+  { q: 'Line 30: what is the type of <code>raw</code>?',
+    options: ['A plain JS object', 'A string of JSON', 'An array of blocks', 'An SDK message object'],
+    answer: 1, explain: 'message.content is text, even when that text is JSON. That\'s why line 31 has to JSON.parse it.' },
+  { q: 'Asha\'s email is clearly urgent, but <code>notifyOnCall</code> never runs. Why?',
+    options: ['Line 35 compares against "High", not "high"', 'The system prompt never mentions the urgency', 'JSON.parse changes every value to uppercase', 'strict mode removes the urgency field entirely'],
+    answer: 0, explain: 'The enum only allows "high", and === is case-sensitive, so the check is always false. Nothing warns you, because the schema is plain data that JS never checks against your code. Typed tools (TypeScript types, BAML) catch this class of bug.' },
+  { q: 'Which lines make the reply follow the schema (rather than just hoping it does)?',
+    options: ['Lines 21–22: the messages', 'Lines 24–27: the responseFormat', 'Line 31: the JSON.parse', 'Line 12: required list'],
+    answer: 1, explain: 'responseFormat with type json_schema and strict: true asks the provider to enforce the schema. The required list (line 12) is only part of the schema it sends.' },
+  { q: 'On some provider the model ignores the schema and wraps its reply in ``` fences. What happens?',
+    options: ['Line 31 throws and triage() rejects', 'Line 35 silently skips the ticket', 'The SDK strips fences before returning', 'Line 30 then returns undefined instead'],
+    answer: 0, explain: 'There\'s no try/catch, so JSON.parse throws and the whole script crashes. That\'s why your build prompt asks for try/catch.' },
+  { q: 'Why give <code>category</code> an <code>enum</code> instead of a free-text string?',
+    options: ['Enums make the model answer faster', 'Free text costs many more tokens', 'Code can branch on fixed values', 'JSON Schema requires enums for strings'],
+    answer: 2, explain: 'Without an enum you\'d get "Billing", "billing issue", "payment problem"… and your if/switch would miss them. Fixed labels are what make classification usable in code.' },
+]);
+</script>
+</body>
+</html>

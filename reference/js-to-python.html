@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet · JavaScript → Python</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<header class="course"><span>Reference · grows with each lesson</span><a href="roadmap.html">Roadmap →</a></header>
+<h1>JavaScript → Python</h1>
+<p class="subtitle">Only what the lessons have used so far. Same ideas, different spelling.</p>
+
+<h2>Tooling</h2>
+<table>
+  <tr><th>npm world</th><th>uv world</th></tr>
+  <tr><td><code>package.json</code></td><td><code>pyproject.toml</code></td></tr>
+  <tr><td><code>package-lock.json</code></td><td><code>uv.lock</code></td></tr>
+  <tr><td><code>node_modules/</code></td><td><code>.venv/</code> (the "virtual environment")</td></tr>
+  <tr><td><code>npm init -y</code></td><td><code>uv init --bare --python 3.12</code></td></tr>
+  <tr><td><code>npm install pkg</code></td><td><code>uv add pkg</code></td></tr>
+  <tr><td><code>npm install</code> (from lockfile)</td><td><code>uv sync</code></td></tr>
+  <tr><td><code>node file.js</code></td><td><code>uv run file.py</code> (not <code>python3 file.py</code>)</td></tr>
+</table>
+
+<h2>Syntax</h2>
+<table>
+  <tr><th>JavaScript</th><th>Python</th></tr>
+  <tr><td><code>import X from "pkg";</code></td><td><code>import pkg</code></td></tr>
+  <tr><td><code>const x = 1;</code> / <code>let x = 1;</code></td><td><code>x = 1</code></td></tr>
+  <tr><td><code>new Thing()</code></td><td><code>Thing()</code></td></tr>
+  <tr><td><code>{ role: "user" }</code> (object)</td><td><code>{"role": "user"}</code> (dict, keys quoted)</td></tr>
+  <tr><td><code>obj.key</code> on plain objects</td><td><code>d["key"]</code> on dicts · <code>obj.key</code> on SDK objects</td></tr>
+  <tr><td><code>[1, 2, 3]</code> (array)</td><td><code>[1, 2, 3]</code> (list)</td></tr>
+  <tr><td><code>fn({ a: 1, b: 2 })</code></td><td><code>fn(a=1, b=2)</code> (keyword arguments)</td></tr>
+  <tr><td><code>for (const x of xs) { … }</code></td><td><code>for x in xs:</code> + 4-space indented block</td></tr>
+  <tr><td><code>if (a === b) { … }</code></td><td><code>if a == b:</code> + indented block</td></tr>
+  <tr><td><code>true / false / null</code></td><td><code>True / False / None</code></td></tr>
+  <tr><td><code>console.log(x)</code></td><td><code>print(x)</code></td></tr>
+  <tr><td><code>`Hi ${name}`</code></td><td><code>f"Hi {name}"</code></td></tr>
+  <tr><td><code>// comment</code></td><td><code># comment</code></td></tr>
+  <tr><td><code>await openRouter.chat.send({ chatRequest: { maxTokens: 4000, … } })</code></td><td><code>client.chat.send(max_tokens=4000, …)</code> (synchronous; flat keyword args; snake_case)</td></tr>
+</table>
+
+<h2>Reading the reply, both ways</h2>
+<table>
+  <tr><th>JavaScript</th><th>Python</th></tr>
+  <tr>
+<td><pre><code>const text = result.choices[0].message.content;
+console.log(text);
+console.log(result.usage.promptTokens);</code></pre></td>
+<td><pre><code>text = response.choices[0].message.content
+print(text)
+print(response.usage.prompt_tokens)</code></pre></td>
+  </tr>
+</table>
+<p class="muted">Deeper reference: the official <a href="https://docs.python.org/3/tutorial/">Python Tutorial</a>, written for people who already program.</p>
+
+<footer class="nav"><a href="../lessons/0002-your-first-real-llm-call.html">← Lesson 2</a><a href="llm-call-basics.html">LLM call basics →</a></footer>
+</body>
+</html>

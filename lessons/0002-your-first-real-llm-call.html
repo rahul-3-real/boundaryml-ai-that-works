@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2 · Your first real LLM call: Node, then Python</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+
+<header class="course">
+  <span>AI Engineering · Stage 1: Foundations</span>
+  <a href="../reference/roadmap.html">Roadmap →</a>
+</header>
+
+<h1>Your first real LLM call: Node, then Python</h1>
+<p class="subtitle">Lesson 2 · about 45 minutes the first time (setup happens once) · split across two days if you need to</p>
+
+<div class="callout">
+  <strong>Why this matters for your mission</strong>
+  Every AI feature you'll build is this call, dressed up. Today you make it for real through <strong>OpenRouter</strong>,
+  read what comes back, and plug in the <code>chatTurn</code> you wrote in <a href="0001-an-llm-call-is-a-stateless-request.html">Lesson 1</a>.
+  You'll also run your first Python with <code>uv</code>, the same tool the episode folders use.
+</div>
+
+<h2><span class="step">Step 0 · Warm-up</span>From memory: Lesson 1 and its fixes</h2>
+<div id="warmup"></div>
+
+<h2><span class="step">Step 1 · Know</span>What OpenRouter is, and the two API "dialects"</h2>
+<p>OpenRouter is a <strong>gateway</strong>: one account, one API key and one SDK in front of hundreds of models from many providers.
+Model IDs say who makes the model, for example <code>anthropic/claude-opus-5.5</code> or <code>openai/…</code>.
+Switching models is a one-string change, which is handy when the episodes compare models.</p>
+<p>In Lesson 1 you saw Anthropic's own request format. OpenRouter uses the other common format, the OpenAI-style
+<em>"chat completions"</em> format. The good news is that <strong>the ideas are identical</strong>: the same
+<code>messages</code> array with <code>user</code>/<code>assistant</code> roles, and it's just as stateless.
+Only the shape of the response differs:</p>
+<table>
+  <tr><th></th><th>Anthropic's own API (Lesson 1 docs)</th><th>Chat completions (OpenRouter)</th></tr>
+  <tr><td>Reply text</td><td><code>content</code>: an array of blocks</td><td><code>choices[0].message.content</code></td></tr>
+  <tr><td>Why it stopped</td><td><code>stop_reason</code></td><td><code>finish_reason</code> (<code>"stop"</code>, <code>"length"</code>…)</td></tr>
+  <tr><td>Tokens</td><td><code>input_tokens</code> / <code>output_tokens</code></td><td><code>prompt_tokens</code> / <code>completion_tokens</code></td></tr>
+</table>
+<p class="muted" style="font-size:.88em">"Prompt tokens" = what you sent in, and "completion tokens" = what the model wrote. They're different names for the same two things.</p>
+
+<h2><span class="step">Step 2 · Setup, once</span>Your API key, kept out of the repo</h2>
+<p>You've used OpenRouter before, so create (or reuse) an API key in your OpenRouter account and check that you have a little
+credit at <a href="https://openrouter.ai/settings/credits">openrouter.ai/settings/credits</a>. Then add the key to
+<code>~/.zshrc</code>, <em>outside</em> this repo, and open a new terminal:</p>
+<pre><code>export OPENROUTER_API_KEY="sk-or-v1-..."</code></pre>
+<p>Both OpenRouter SDKs read <code>OPENROUTER_API_KEY</code> on their own, so the key never appears in your code.</p>
+
+<div class="callout" style="background:var(--bad-soft)">
+  <strong>Never put a key in the repo</strong>
+  Your fork is <em>public</em>. A key pushed to GitHub gets found and abused within minutes. I've already added
+  <code>my-work/.gitignore</code> so that <code>.env</code>, <code>node_modules/</code> and <code>.venv/</code> are never committed.
+</div>
+
+<h2><span class="step">Step 3 · Build</span>The call, in Node</h2>
+<p>Your own code goes in <code>my-work/</code> so it never collides with upstream (see the repo's CLAUDE.md). From the repo root:</p>
+<pre><code>mkdir -p my-work/02-first-call && cd my-work/02-first-call
+npm init -y
+npm pkg set type=module          # the OpenRouter SDK is ESM-only; this also enables top-level `await`
+npm install @openrouter/sdk</code></pre>
+<p>Create <code>first-call.js</code>. Type it rather than paste it, because typing it helps you remember it:</p>
+<pre><code>import { OpenRouter } from "@openrouter/sdk";
+
+const MODEL = "anthropic/claude-opus-5.5";
+const openRouter = new OpenRouter();     // reads OPENROUTER_API_KEY
+
+const result = await openRouter.chat.send({
+  chatRequest: {
+    model: MODEL,
+    maxTokens: 4000,                      // a ceiling on the reply length, not a target
+    messages: [{ role: "user", content: "Explain what an LLM is in one sentence." }],
+  },
+});
+
+console.log(result.choices[0].message.content);
+console.log(result.usage);</code></pre>
+<p>Run it with <code>node first-call.js</code>. You should see one sentence, then an object containing <code>promptTokens</code>,
+<code>completionTokens</code> and <code>cost</code>, which is the dollar cost of this call.</p>
+<p class="muted" style="font-size:.88em"><strong>Model and cost are your choice.</strong> <code>anthropic/claude-opus-5.5</code> is $4 per million input tokens and $20 per million output tokens, so this lesson costs a few cents.
+<code>anthropic/claude-haiku-5.5</code> costs about 1/40th as much. <code>openrouter/free</code> picks a free model for you, but free models are limited to
+50 requests a day and the quality varies.<a class="cite" href="https://openrouter.ai/docs/faq.md">[faq]</a> Change the <code>MODEL</code> line to switch.</p>
+
+<h2><span class="step">Step 4 · Look</span>What actually comes back</h2>
+<p>Swap the last two lines for <code>console.log(JSON.stringify(result, null, 2));</code> and run it again. Find these:</p>
+<table>
+  <tr><th style="width:30%">Field</th><th>What it tells you</th></tr>
+  <tr><td><code>choices</code></td><td>An array of possible replies. It's normally just one, so you read <code>choices[0]</code>.</td></tr>
+  <tr><td><code>choices[0].message</code></td><td><code>role: "assistant"</code> plus <code>content</code>, the same shape you stored replies in during Lesson 1. Some models also return a <code>reasoning</code> field with their "thinking".</td></tr>
+  <tr><td><code>choices[0].finishReason</code></td><td>Why it stopped. <code>"stop"</code> means it finished, and <code>"length"</code> means it hit your <code>maxTokens</code> ceiling.</td></tr>
+  <tr><td><code>usage</code></td><td>Tokens in and out, and <code>cost</code>, which is what you pay for.</td></tr>
+  <tr><td><code>model</code></td><td>Which model actually answered.</td></tr>
+</table>
+<p class="muted" style="font-size:.88em">The JS SDK uses camelCase (<code>finishReason</code>, <code>promptTokens</code>). The Python SDK and the raw JSON use snake_case (<code>finish_reason</code>, <code>prompt_tokens</code>). The values are the same.</p>
+
+<h2><span class="step">Step 5 · Connect</span>Lesson 1's <code>chatTurn</code>, with a real model</h2>
+<p>In Lesson 1 the model was fake. Here's a real <code>callModel</code> with the same shape, a function that takes messages and returns reply text.
+Create <code>chat.js</code>:</p>
+<pre><code>import { OpenRouter } from "@openrouter/sdk";
+
+const MODEL = "anthropic/claude-opus-5.5";
+const openRouter = new OpenRouter();
+
+async function callModel(messages) {
+  const result = await openRouter.chat.send({ chatRequest: { model: MODEL, maxTokens: 4000, messages } });
+  console.log(`   (promptTokens: ${result.usage?.promptTokens})`);
+  return result.choices[0].message.content;
+}
+
+// ✍️ Write chatTurn here FROM MEMORY. Don't look at Lesson 1.
+
+let history = [];
+for (const text of ["Hi! My name is Rahul.", "What's my name?"]) {
+  console.log("You:   " + text);
+  history = await chatTurn(history, text, callModel);
+  console.log("Model: " + history.at(-1).content);
+}</code></pre>
+<details><summary class="muted" style="cursor:pointer;font-family:var(--sans);font-size:14px">Check your chatTurn (after you've tried)</summary>
+<pre><code>async function chatTurn(history, userText, callModel) {
+  const messages = [...history, { role: "user", content: userText }];
+  const reply = await callModel(messages);
+  return [...messages, { role: "assistant", content: reply }];
+}</code></pre></details>
+<p><strong>What to notice:</strong> the real model knows your name on turn 2, and <code>promptTokens</code> is higher on turn 2.
+That's the whole history being sent again, as in Lesson 1, but now on a real bill. Your <code>chatTurn</code> didn't change at all,
+even though the provider did. Keeping the model call behind one small function is a pattern you'll see throughout the episodes.</p>
+
+<h2><span class="step">Step 6 · Translate</span>The same call in Python</h2>
+<p>The episode code is mostly Python. Here's the good news: the API is the same, only the syntax changes.
+<code>uv</code> is Python's equivalent of npm, and the episode READMEs use it (<code>uv sync</code>, <code>uv run hello.py</code>).
+Your Mac's built-in Python (3.9) is too old because the SDK needs 3.10 or newer, so ask <code>uv</code> for a newer one. It downloads it for you:</p>
+<pre><code>uv init --bare --python 3.12     # like `npm init`: creates pyproject.toml (Python's package.json)
+uv add openrouter                # like `npm install @openrouter/sdk`</code></pre>
+<p><strong>Your task:</strong> write <code>first_call.py</code> by translating <code>first-call.js</code> yourself, using this table.
+Then run <code>uv run first_call.py</code>. Python's error messages are your feedback.</p>
+<table>
+  <tr><th>JavaScript</th><th>Python</th></tr>
+  <tr><td><code>import { OpenRouter } from "@openrouter/sdk";</code></td><td><code>from openrouter import OpenRouter</code></td></tr>
+  <tr><td><code>const MODEL = "…";</code></td><td><code>MODEL = "…"</code> (no <code>const</code>, no <code>;</code>)</td></tr>
+  <tr><td><code>const openRouter = new OpenRouter();</code></td><td><code>client = OpenRouter()</code> (no <code>new</code>)</td></tr>
+  <tr><td><code>await openRouter.chat.send({ chatRequest: { model, maxTokens, messages } })</code></td><td><code>client.chat.send(model=MODEL, max_tokens=4000, messages=[…])</code>. There's no <code>await</code> and no <code>chatRequest</code> wrapper. Options are <em>keyword arguments</em> <code>name=value</code>, in snake_case.</td></tr>
+  <tr><td><code>{ role: "user", content: "hi" }</code></td><td><code>{"role": "user", "content": "hi"}</code> (a <em>dict</em>: keys need quotes)</td></tr>
+  <tr><td><code>result.choices[0].message.content</code></td><td><code>response.choices[0].message.content</code> (the same!)</td></tr>
+  <tr><td><code>console.log(x)</code></td><td><code>print(x)</code></td></tr>
+</table>
+<details><summary class="muted" style="cursor:pointer;font-family:var(--sans);font-size:14px">Compare with a working version (after you've tried)</summary>
+<pre><code>from openrouter import OpenRouter
+
+MODEL = "anthropic/claude-opus-5.5"
+client = OpenRouter()   # reads OPENROUTER_API_KEY
+
+response = client.chat.send(
+    model=MODEL,
+    max_tokens=4000,
+    messages=[{"role": "user", "content": "Explain what an LLM is in one sentence."}],
+)
+
+print(response.choices[0].message.content)
+print(response.usage)</code></pre></details>
+<p class="muted">Keep the <a href="../reference/js-to-python.html">JS → Python cheat sheet</a> open. It will grow with each lesson.</p>
+
+<h3>If something breaks</h3>
+<table>
+  <tr><th style="width:46%">Error</th><th>Fix</th></tr>
+  <tr><td><code>401 No cookie auth credentials found</code></td><td>No key was found. Check <code>echo $OPENROUTER_API_KEY</code>, and open a <em>new</em> terminal after editing <code>~/.zshrc</code>.</td></tr>
+  <tr><td><code>401 User not found.</code></td><td>The key is wrong or was deleted. Create a new one.</td></tr>
+  <tr><td>An error mentioning credits</td><td>Add credits at <a href="https://openrouter.ai/settings/credits">openrouter.ai/settings/credits</a>, or try <code>openrouter/free</code>.</td></tr>
+  <tr><td><code>Cannot use import statement outside a module</code></td><td>You skipped <code>npm pkg set type=module</code>.</td></tr>
+  <tr><td><code>ModuleNotFoundError: No module named 'openrouter'</code></td><td>You ran <code>python3 first_call.py</code>. Use <code>uv run first_call.py</code> so it uses the project's environment.</td></tr>
+  <tr><td><code>IndentationError</code></td><td>Python needs the lines inside a block indented by 4 spaces.</td></tr>
+</table>
+
+<h2><span class="step">Step 7 · Recall</span>Check yourself</h2>
+<div id="quiz"></div>
+
+<div class="callout source">
+  <strong>Primary sources</strong>
+  OpenRouter's <a href="https://openrouter.ai/docs/quickstart">Quickstart</a> and the
+  <a href="https://github.com/OpenRouterTeam/typescript-sdk">TypeScript SDK README</a> /
+  <a href="https://github.com/OpenRouterTeam/python-sdk">Python SDK README</a>.
+  Heads-up: the quickstart leads with <code>responses.send</code>, which is a <em>different</em> OpenRouter API. We use <code>chat.send</code> because
+  it takes the same <code>messages</code> array as Lesson 1. For Python, the official <a href="https://docs.python.org/3/tutorial/">Python Tutorial</a>,
+  chapter 3 ("An Informal Introduction to Python"), is written for programmers who already know another language. Read it in 15-minute slices.
+</div>
+
+<div class="callout win">
+  <strong>Your win today</strong>
+  Real calls from two languages, a real chat that remembers you, and the token cost (in dollars) visible in front of you.
+  You can now also run <code>uv</code> commands, the first line of most episode READMEs.
+</div>
+
+<p class="muted"><strong>Show me your work:</strong> paste the output of <code>chat.js</code> (with the promptTokens lines) and your
+<code>first_call.py</code> into Claude Code for feedback. Ask about anything that's unclear, such as "what's a keyword argument?" or
+"why no await in Python?". Then say <em>"next lesson"</em>.</p>
+
+<footer class="nav">
+  <a href="0001-an-llm-call-is-a-stateless-request.html">← Lesson 1</a>
+  <a href="0003-system-prompts-and-structured-output.html">Lesson 3: structured output →</a>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script>
+Quiz.mount(document.getElementById('warmup'), [
+  { q: "Your app sends more tokens than the model's context window allows. What happens by default?",
+    options: ['The oldest messages get dropped', 'The API returns an error', 'The window grows to fit', 'The model summarises the chat'],
+    answer: 1, explain: 'With Anthropic\'s API you get a 400 "prompt is too long" error. Nothing is dropped silently unless you (or a feature you turn on) do it.' },
+  { q: 'Who decides which old messages to trim from a long chat?',
+    options: ['The model itself', 'The browser cache', 'The context window', "Your app's code"],
+    answer: 3, explain: 'Trimming is a choice your code makes, and choosing what goes into the window is context engineering.' },
+  { q: "Is a model's context window size fixed?",
+    options: ['No, grows per message', 'No, set by browser', 'Yes, fixed per model', 'No, grows per user'],
+    answer: 2, explain: 'Each model has a fixed capacity (for example 200k or 1M tokens). What grows is how much of it you use.' },
+]);
+Quiz.mount(document.getElementById('quiz'), [
+  { q: "In OpenRouter's chat response, where is the reply text?",
+    options: ['result.content[0].text', 'result.reply.text', 'result.choices[0].message.content', 'result.messages[0].content'],
+    answer: 2, explain: 'Chat completions put replies in choices; you read the first one\'s message.content. content[0].text is Anthropic\'s own format.' },
+  { q: 'On turn 2 of your chat, <code>promptTokens</code> was higher than on turn 1. Why?',
+    options: ['The whole history was sent again', 'The model thought harder this time', 'Your name uses many more tokens', 'Second requests always cost more tokens'],
+    answer: 0, explain: 'Turn 2 re-sends turn 1 (your message and the reply) plus the new message. This is Lesson 1, on a real bill.' },
+  { q: 'Where should your API key live?',
+    options: ["A constant at the file's top", 'The README, so teammates find it', 'A comment inside the package.json file', 'An environment variable, outside the repo'],
+    answer: 3, explain: 'Keys go in the environment (OPENROUTER_API_KEY). Anything in the repo can end up on public GitHub.' },
+  { q: 'Which is a valid OpenRouter model ID?',
+    options: ['claude-opus-5-5', 'anthropic/claude-opus-5.5', 'opus@anthropic-5.5', 'anthropic.opus.5.5'],
+    answer: 1, explain: 'provider/model. Note the dots in "5.5", whereas Anthropic\'s own API spells it claude-opus-5-5.' },
+  { q: "In Python, what replaces JavaScript's <code>console.log</code>?",
+    options: ['echo()', 'log()', 'puts()', 'print()'],
+    answer: 3, explain: 'print(x). Also remember: no const, dict keys need quotes, and keyword arguments are name=value.' },
+]);
+</script>
+</body>
+</html>

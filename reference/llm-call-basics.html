@@ -36,39 +36,58 @@
   return [...messages, { role: "assistant", content: reply }];  // new array, no mutation
 }</code></pre>
 
-<h2>A real call: preview of Lesson 2</h2>
+<h2>A real call through OpenRouter (<a href="../lessons/0002-your-first-real-llm-call.html">Lesson 2</a>)</h2>
+<p>Key in <code>OPENROUTER_API_KEY</code> (in <code>~/.zshrc</code>, never in the repo); both SDKs read it automatically.</p>
 <table>
-  <tr><th>JavaScript (Node)</th><th>Python</th></tr>
+  <tr><th>JavaScript (<code>npm install @openrouter/sdk</code>)</th><th>Python (<code>uv add openrouter</code>)</th></tr>
   <tr>
-<td><pre><code>import Anthropic from "@anthropic-ai/sdk";
-const client = new Anthropic();
-// reads ANTHROPIC_API_KEY
+<td><pre><code>import { OpenRouter } from "@openrouter/sdk";
+const openRouter = new OpenRouter();
 
-const msg = await client.messages.create({
-  model: "claude-sonnet-5-5",
-  max_tokens: 1024,
-  messages: [
-    { role: "user", content: "Hello" },
-  ],
+const result = await openRouter.chat.send({
+  chatRequest: {
+    model: "anthropic/claude-opus-5.5",
+    maxTokens: 4000,
+    messages: [
+      { role: "user", content: "Hello" },
+    ],
+  },
 });
-console.log(msg.content[0].text);</code></pre></td>
-<td><pre><code>import anthropic
-client = anthropic.Anthropic()
-# reads ANTHROPIC_API_KEY
+console.log(result.choices[0].message.content);
+console.log(result.usage);</code></pre></td>
+<td><pre><code>from openrouter import OpenRouter
+client = OpenRouter()
 
-msg = client.messages.create(
-    model="claude-sonnet-5-5",
-    max_tokens=1024,
+response = client.chat.send(
+    model="anthropic/claude-opus-5.5",
+    max_tokens=4000,
     messages=[
         {"role": "user", "content": "Hello"},
     ],
 )
-print(msg.content[0].text)</code></pre></td>
+print(response.choices[0].message.content)
+print(response.usage)</code></pre></td>
   </tr>
 </table>
 
+<h2>Two response "dialects", same ideas</h2>
+<table>
+  <tr><th></th><th>Chat completions (OpenRouter, OpenAI-style)</th><th>Anthropic's own API</th></tr>
+  <tr><td>Reply text</td><td><code>choices[0].message.content</code></td><td><code>content</code> = array of blocks, filter <code>type === "text"</code></td></tr>
+  <tr><td>Why it stopped</td><td><code>finish_reason</code>: <code>stop</code> / <code>length</code></td><td><code>stop_reason</code>: <code>end_turn</code> / <code>max_tokens</code></td></tr>
+  <tr><td>Tokens</td><td><code>prompt_tokens</code> / <code>completion_tokens</code> (+ <code>cost</code> on OpenRouter)</td><td><code>input_tokens</code> / <code>output_tokens</code></td></tr>
+  <tr><td>Model ID</td><td><code>anthropic/claude-opus-5.5</code></td><td><code>claude-opus-5-5</code></td></tr>
+</table>
+<p class="muted">The JS OpenRouter SDK uses camelCase (<code>finishReason</code>, <code>promptTokens</code>, <code>maxTokens</code>); Python uses snake_case.</p>
+
 <h2>Remember</h2>
 <p>Long chat → more tokens per request → slower and more expensive. <em>Context engineering</em> means choosing what goes into the window.</p>
+<table>
+  <tr><th style="width:34%">Common mix-up</th><th>What actually happens</th></tr>
+  <tr><td>"The context window grows"</td><td>The window is a <strong>fixed size</strong> per model (for example 200k or 1M tokens). What grows is <em>how much of it you use</em>.<a class="cite" href="https://platform.claude.com/docs/en/build-with-claude/context-windows">[docs]</a></td></tr>
+  <tr><td>"Old messages get dropped automatically"</td><td>Not by default. Too much input → the API returns an <strong>error</strong> ("prompt is too long"). Trimming old turns is something <em>your app</em> does (or opt-in server <em>compaction</em>, which summarises older turns).<a class="cite" href="https://platform.claude.com/docs/en/build-with-claude/compaction">[docs]</a></td></tr>
+  <tr><td>"Bigger context = better answers"</td><td>No: "As token count grows, accuracy and recall degrade, a phenomenon known as <em>context rot</em>."<a class="cite" href="https://platform.claude.com/docs/en/build-with-claude/context-windows">[docs]</a></td></tr>
+</table>
 
 <footer class="nav"><a href="../lessons/0001-an-llm-call-is-a-stateless-request.html">← Lesson 1</a><a href="roadmap.html">Roadmap →</a></footer>
 </body>

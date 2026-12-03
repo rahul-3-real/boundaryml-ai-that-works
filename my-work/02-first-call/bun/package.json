@@ -1,0 +1,14 @@
+{
+  "name": "02-first-call",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "@openrouter/sdk": "^1.5.168"
+  }
+}

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossary · AI Engineering</title>
+<link rel="stylesheet" href="../assets/course.css">
+<style>dt{font-weight:600;margin-top:1.2rem} dd{margin:.2rem 0 0 0} dd .avoid{font-family:var(--sans);font-size:13px;color:var(--muted)}</style>
+</head>
+<body>
+<header class="course"><span>Reference · Glossary</span><a href="roadmap.html">Roadmap →</a></header>
+<h1>Glossary</h1>
+<p class="subtitle">The words this course uses, and only after you've shown you understand them. Lessons stick to these terms.</p>
+
+<h2>Calling a model</h2>
+<dl>
+  <dt>LLM (large language model)</dt>
+  <dd>A program that predicts the next tokens of text given the text before it. In this course we treat it as a black box behind an API.<br><span class="avoid">Avoid: "the AI", "the bot"</span></dd>
+  <dt>Token</dt>
+  <dd>A chunk of text (a word, part of a word, or a character). It's the unit that models read, write, limit and bill.</dd>
+  <dt>Messages array</dt>
+  <dd>The ordered list of <code>{ role, content }</code> turns sent in each request. It's the only thing the model sees.<br><span class="avoid">Avoid: "chat history" when you mean what is actually sent</span></dd>
+  <dt>Role</dt>
+  <dd>Who a message is from: <code>user</code> (the person), <code>assistant</code> (the model's earlier replies) or <code>system</code> (your app's instructions).</dd>
+  <dt>Stateless</dt>
+  <dd>The model keeps nothing between requests. Any "memory" is your code sending the messages array again.</dd>
+  <dt>Context window</dt>
+  <dd>The fixed maximum number of tokens a model can take in one request: system prompt, messages and tools together.<br><span class="avoid">Avoid: "memory". It doesn't grow, only your usage of it does.</span></dd>
+  <dt>Context engineering</dt>
+  <dd>Deciding what goes into the context window on each request (and what to leave out or trim).</dd>
+</dl>
+<h2>Providers & SDKs</h2>
+<dl>
+  <dt>Provider / gateway</dt>
+  <dd>Who serves the model. OpenRouter is a <em>gateway</em>: one key and one API in front of many providers' models (<code>anthropic/…</code>, <code>deepseek/…</code>).</dd>
+  <dt>Prompt tokens / completion tokens</dt>
+  <dd>Tokens sent in and tokens generated, in chat completions terms. Anthropic's API calls them input and output tokens.</dd>
+</dl>
+<footer class="nav"><a href="llm-call-basics.html">← LLM call basics</a><a href="structured-output.html">Structured output →</a></footer>
+</body>
+</html>

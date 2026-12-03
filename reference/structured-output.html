@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet · System prompts & structured output</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<header class="course"><span>Reference · Stage 1</span><a href="roadmap.html">Roadmap →</a></header>
+<h1>System prompts & structured output</h1>
+<p class="subtitle">Getting data, not prose. One page.</p>
+
+<h2>The three levels</h2>
+<table>
+  <tr><th style="width:30%">Level</th><th>Notes</th></tr>
+  <tr><td>1. Ask in the prompt</td><td>Breaks sometimes: <code>```json</code> fences, preambles, missing fields, invented values.</td></tr>
+  <tr><td>2. <code>responseFormat</code> + JSON Schema, <code>strict: true</code></td><td>Provider enforces the shape. Not every model or endpoint supports it, and "exact compliance is not guaranteed on every endpoint".<a class="cite" href="https://openrouter.ai/docs/features/structured-outputs.md">[docs]</a></td></tr>
+  <tr><td>3. Validate in code</td><td>Always. <code>try { JSON.parse } catch</code>, then check the fields. <code>JSON.parse</code> checks syntax, not your schema.</td></tr>
+</table>
+
+<h2>The request (OpenRouter)</h2>
+<table>
+  <tr><th>JavaScript</th><th>Python</th></tr>
+  <tr>
+<td><pre><code>await openRouter.chat.send({
+  chatRequest: {
+    model: MODEL,
+    messages: [
+      { role: "system", content: SYSTEM },
+      { role: "user", content: text },
+    ],
+    responseFormat: {
+      type: "json_schema",
+      jsonSchema: {
+        name: "triage",
+        strict: true,
+        schema,
+      },
+    },
+  },
+});</code></pre></td>
+<td><pre><code>client.chat.send(
+    model=MODEL,
+    messages=[
+        {"role": "system", "content": SYSTEM},
+        {"role": "user", "content": text},
+    ],
+    response_format={
+        "type": "json_schema",
+        "json_schema": {
+            "name": "triage",
+            "strict": True,
+            "schema": schema,
+        },
+    },
+)</code></pre></td>
+  </tr>
+</table>
+<p class="muted"><code>message.content</code> is still a <strong>string</strong>, so parse it: <code>JSON.parse(raw)</code> / <code>json.loads(raw)</code>.</p>
+
+<h2>JSON Schema: the five keywords</h2>
+<table>
+  <tr><th style="width:30%">Keyword</th><th>Meaning</th></tr>
+  <tr><td><code>type</code></td><td><code>"object"</code>, <code>"string"</code>, <code>"number"</code>, <code>"boolean"</code>, <code>"array"</code></td></tr>
+  <tr><td><code>properties</code></td><td>The fields and each field's own schema</td></tr>
+  <tr><td><code>required</code></td><td>Field names that must be present. <strong>Adding a field = edit <code>properties</code> and <code>required</code>.</strong></td></tr>
+  <tr><td><code>enum</code></td><td>Only these exact values (case-sensitive). Makes values safe to <code>if</code>/<code>switch</code> on.</td></tr>
+  <tr><td><code>description</code></td><td>Guidance the model reads. Put one on every field.</td></tr>
+  <tr><td><code>additionalProperties: false</code></td><td>No extra keys</td></tr>
+</table>
+
+<h2>System prompt</h2>
+<p><code>role: "system"</code>, first in <code>messages</code>. It holds your app's standing instructions (role, rules, format).
+It's re-sent with every request, so it costs tokens every time.</p>
+
+<h2>Bugs to look for when reviewing LLM code</h2>
+<ul>
+  <li>Comparing against a value that isn't in the enum (<code>"High"</code> vs <code>"high"</code>)</li>
+  <li><code>JSON.parse</code> with no <code>try/catch</code></li>
+  <li>Reading a field that isn't in <code>required</code>, so it may be <code>undefined</code></li>
+  <li>Python: <code>message["content"]</code> on an SDK object raises a TypeError. Use <code>message.content</code>.</li>
+</ul>
+<footer class="nav"><a href="../lessons/0003-system-prompts-and-structured-output.html">← Lesson 3</a><a href="glossary.html">Glossary →</a></footer>
+</body>
+</html>

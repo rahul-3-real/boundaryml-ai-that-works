@@ -1,0 +1,6 @@
+# Never commit secrets or installed packages (this repo is public)
+.env
+.env.*
+node_modules/
+.venv/
+__pycache__/
